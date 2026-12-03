@@ -1,0 +1,38 @@
+{
+ "contract": "0xaa7CD688019E01cCfE3770E0B85Da639e1A529F6",
+ "wallet": "0x4F80B5c475fcEd34fc9A07FfCcF39E1Adc1406bf",
+ "since": "2026-12-03T12:00:00Z",
+ "summary": "A MetaMask test on the live app (teamlink-bars26.vercel.app) on 3 December 2026 (UTC), with the wallet that launched LUMEN. It withdrew its credit (the stake it won from the dismissed challenge), checked YUZU through the form (still not linked), bonded 0.5 GEN on LUMEN (the app deposited the missing credit first) and asked for the bond back, which starts the two-day exit. All 5 transactions are FINALIZED and executed with SUCCESS. Challenging is not part of this test: the contract does not let the launch wallet challenge its own token; the demo accounts ran that path. Afterwards totals() (held 0.5 GEN + owed 1.8 GEN) matched the contract's balance of 2.3 GEN.",
+ "steps": [
+  {
+   "step": "withdraw()",
+   "result": "FINALIZED / FINISHED_WITH_RETURN: 0.2 GEN paid out to the wallet",
+   "hash": "0x1bfd3aeda5ce6fc7f1e84633341cdd7928bb8f1071041edd3e99d713e542fb73",
+   "at": "2026-12-03T12:02:06.638807+00:00"
+  },
+  {
+   "step": "check(\"0x8817…6a51\", 41470129, \"https://ammora.org/\")",
+   "result": "FINALIZED / FINISHED_WITH_RETURN: NOT_LINKED: the token address is not on the page (same)",
+   "hash": "0x82926a955d0bad5ec0c4e744c5f0c72a3c608e11099eb3e89615f6976f122cb6",
+   "at": "2026-12-03T12:02:45.420341+00:00"
+  },
+  {
+   "step": "deposit() with 0.5 GEN",
+   "result": "FINALIZED / FINISHED_WITH_RETURN: 0.5 GEN credited",
+   "hash": "0xbcd5952de68f7c3dd99d354b3de4760eeef53506c71eb2ba90c266c871dad43a",
+   "at": "2026-12-03T12:07:08.606552+00:00"
+  },
+  {
+   "step": "bond(\"0x1a29…6868\", 0.5 GEN)",
+   "result": "FINALIZED / FINISHED_WITH_RETURN: bond is now 0.5 GEN",
+   "hash": "0xf5dc83cfd69e0ac8d299dea5c6786971ee37af1cb003450db63f306f152b5654",
+   "at": "2026-12-03T12:07:24.409405+00:00"
+  },
+  {
+   "step": "unbond(\"0x1a29…6868\")",
+   "result": "FINALIZED / FINISHED_WITH_RETURN: bond can be released from 2026-12-05T12:07:54 UTC",
+   "hash": "0x286395912f1efd6933e14f422a6a35c3b2bebb1e590bfa29977321baeec10192",
+   "at": "2026-12-03T12:07:54.105807+00:00"
+  }
+ ]
+}

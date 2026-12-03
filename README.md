@@ -52,6 +52,10 @@ Ammora launches on GIWA Sepolia. Every call is in [docs/REPRODUCTION.md](docs/RE
 
 The contract's balance matched its books (bonds + open stakes + credit owed + withdrawn = paid in) at every check.
 
+The app itself was then tested with MetaMask by the wallet that launched LUMEN: withdraw, a check through the form, a
+0.5 GEN bond (with the app's automatic deposit) and the start of the two-day exit, all 5 transactions finalized with
+SUCCESS ([MetaMask test](docs/REPRODUCTION.md#metamask-test)).
+
 ## Why GenLayer
 
 The question needs three sources nobody owns together: a chain log on GIWA, a JSON document the launch points to, and a

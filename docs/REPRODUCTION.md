@@ -87,3 +87,15 @@ After each phase the script compares the contract's balance with its books.
 | while challenged | 1.2 GEN | 0.8 GEN | 2 GEN | yes |
 | after a settled challenge | 0 GEN | 2 GEN | 2 GEN | yes |
 | after the re-check | 0 GEN | 2 GEN | 2 GEN | yes |
+
+## MetaMask test
+
+A MetaMask test on the live app (teamlink-bars26.vercel.app) on 3 December 2026 (UTC), with the wallet that launched LUMEN. It withdrew its credit (the stake it won from the dismissed challenge), checked YUZU through the form (still not linked), bonded 0.5 GEN on LUMEN (the app deposited the missing credit first) and asked for the bond back, which starts the two-day exit. All 5 transactions are FINALIZED and executed with SUCCESS. Challenging is not part of this test: the contract does not let the launch wallet challenge its own token; the demo accounts ran that path. Afterwards totals() (held 0.5 GEN + owed 1.8 GEN) matched the contract's balance of 2.3 GEN.
+
+| Step | Result | Transaction |
+|---|---|---|
+| withdraw() | FINALIZED / FINISHED_WITH_RETURN: 0.2 GEN paid out to the wallet | [0x1bfd3aed…](https://explorer-studio.genlayer.com/tx/0x1bfd3aeda5ce6fc7f1e84633341cdd7928bb8f1071041edd3e99d713e542fb73) |
+| check("0x8817…6a51", 41470129, "https://ammora.org/") | FINALIZED / FINISHED_WITH_RETURN: NOT_LINKED: the token address is not on the page (same) | [0x82926a95…](https://explorer-studio.genlayer.com/tx/0x82926a955d0bad5ec0c4e744c5f0c72a3c608e11099eb3e89615f6976f122cb6) |
+| deposit() with 0.5 GEN | FINALIZED / FINISHED_WITH_RETURN: 0.5 GEN credited | [0xbcd5952d…](https://explorer-studio.genlayer.com/tx/0xbcd5952de68f7c3dd99d354b3de4760eeef53506c71eb2ba90c266c871dad43a) |
+| bond("0x1a29…6868", 0.5 GEN) | FINALIZED / FINISHED_WITH_RETURN: bond is now 0.5 GEN | [0xf5dc83cf…](https://explorer-studio.genlayer.com/tx/0xf5dc83cfd69e0ac8d299dea5c6786971ee37af1cb003450db63f306f152b5654) |
+| unbond("0x1a29…6868") | FINALIZED / FINISHED_WITH_RETURN: bond can be released from 2026-12-05T12:07:54 UTC | [0x28639591…](https://explorer-studio.genlayer.com/tx/0x286395912f1efd6933e14f422a6a35c3b2bebb1e590bfa29977321baeec10192) |
