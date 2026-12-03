@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import TeamLink, { type TxProgress, type TxResult } from "../contracts/TeamLink";
+import { tokenName } from "../giwa";
 import { readLink, readLinks, type LinksView, type LinkView, type ReadFn } from "../contracts/read";
 import { formatGen, formatTime } from "../contracts/types";
 import { isOnGenLayerNetwork, switchToGenLayerNetwork } from "../genlayer/client";
@@ -54,6 +55,19 @@ export const useLinks = (start: number) => useView<LinksView>(["links", start], 
 
 export const useLink = (token: string | null, start: number) =>
   useView<LinkView>(["link", token, start], token ? { token: token.toLowerCase(), start: String(start) } : null, (read) => readLink(read, token!, start));
+
+/** The token's name and symbol from GIWA, cached for the session; empty while loading or if GIWA does not answer. */
+export function useTokenName(token: string) {
+  const { data } = useQuery({
+    queryKey: ["tokenName", token.toLowerCase()],
+    queryFn: () => tokenName(token.toLowerCase()),
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+  return data ?? { name: "", symbol: "" };
+}
 
 export function useCredit() {
   const contract = useTeamLink();

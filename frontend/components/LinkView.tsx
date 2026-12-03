@@ -5,7 +5,7 @@ import { useState } from "react";
 import { MIN_BOND, STATUS, actionsFor, formatGen, formatTime, parseGen, sameAddress, short, timeLeft, wei, type Link, type Ruling } from "@/lib/contracts/types";
 import { giwaTxUrl, tokenUrl } from "@/lib/giwa";
 import { useWallet } from "@/lib/genlayer/wallet";
-import { useLink, useWrite } from "@/lib/hooks/useTeamLink";
+import { useLink, useTokenName, useWrite } from "@/lib/hooks/useTeamLink";
 import { useNow } from "@/lib/hooks/useNow";
 import { addressUrl } from "@/lib/network";
 import { Field, Notice, StateTag } from "./Field";
@@ -104,6 +104,7 @@ function Actions({ l }: { l: Link }) {
 export function LinkView({ token }: { token: string }) {
   const [start, setStart] = useState(0);
   const { data, error, isLoading, refetch } = useLink(token, start);
+  const named = useTokenName(token);
   if (isLoading) return <p className="text-sm text-muted-foreground">Reading the contract…</p>;
   if (error) return <Notice retry={() => refetch()}>Could not read the contract: {error.message}</Notice>;
   const l = data?.link;
@@ -122,7 +123,10 @@ export function LinkView({ token }: { token: string }) {
       <header className="space-y-3">
         <a href="#/" className="text-sm text-accent underline">All launches</a>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="display text-3xl">{l.title || "Ammora launch"}</h1>
+          <h1 className="display text-3xl">
+            {named.name || named.symbol || l.title || "Ammora launch"}
+            {named.name && named.symbol && <span className="ml-2 text-xl text-muted-foreground">{named.symbol}</span>}
+          </h1>
           <StateTag tone={s.tone}>{s.label}</StateTag>
           {wei(l.bond) > 0n && <StateTag tone="open">{formatGen(l.bond)} GEN bond</StateTag>}
         </div>

@@ -29,18 +29,24 @@ function useHash(): string {
 
 function Intro() {
   return (
-    <section className="space-y-8">
-      <div className="max-w-3xl space-y-4">
-        <h1 className="display text-4xl leading-tight md:text-5xl">Is this token really from the team it claims?</h1>
-        <p className="text-lg">
-          Anyone can launch a token on Ammora and put a famous project&apos;s website in its metadata. TeamLink checks both directions: the launch names the
-          website, and the website names the token. Teams can back the link with a bond that anyone can take if it breaks.
-        </p>
-      </div>
+    <section className="max-w-3xl space-y-4">
+      <h1 className="display text-4xl leading-tight md:text-5xl">Is this token really from the team it claims?</h1>
+      <p className="text-lg">
+        Anyone can launch a token on Ammora and put a famous project&apos;s website in its metadata. TeamLink checks both directions: the launch names the
+        website, and the website names the token. Teams can back the link with a bond that anyone can take if it breaks.
+      </p>
+    </section>
+  );
+}
+
+function Steps() {
+  return (
+    <section className="space-y-3">
+      <h2 className="text-2xl font-semibold">How it works</h2>
       <ol className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {STEPS.map(([title, body], i) => (
           <li key={title} className="border-t border-border pt-3">
-            <h2 className="font-semibold">{i + 1}. {title}</h2>
+            <h3 className="font-semibold">{i + 1}. {title}</h3>
             <p className="mt-1 text-sm text-muted-foreground">{body}</p>
           </li>
         ))}
@@ -66,12 +72,9 @@ export default function HomePage() {
         ) : (
           <>
             <Intro />
-            {hasContract() && (
-              <>
-                <CheckForm />
-                <LinkList />
-              </>
-            )}
+            {hasContract() && <LinkList />}
+            <Steps />
+            {hasContract() && <CheckForm />}
           </>
         )}
         <div className="grid items-start gap-6 md:grid-cols-2">

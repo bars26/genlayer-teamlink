@@ -65,3 +65,12 @@ test("amounts and times", () => {
   assert.equal(timeLeft("2026-12-03T12:30:00", now), "in 30 min");
   assert.equal(timeLeft("2026-12-03T11:00:00", now), "now");
 });
+
+test("decodes an ABI string, as GIWA returns LUMEN's name()", async () => {
+  const { abiString } = await import("../lib/giwa.ts");
+  const lumenName =
+    "0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000054c756d656e000000000000000000000000000000000000000000000000000000";
+  assert.equal(abiString(lumenName), "Lumen");
+  assert.equal(abiString("0x"), "");
+  assert.equal(abiString("0x1234"), "");
+});

@@ -103,5 +103,31 @@ export async function findLaunch(token: string): Promise<Launch> {
   };
 }
 
+/** Decode an ABI-encoded string return value ("" if it is not one). */
+export function abiString(hex: string): string {
+  try {
+    const h = hex.startsWith("0x") ? hex.slice(2) : hex;
+    if (h.length < 128) return "";
+    const off = Number(BigInt(`0x${h.slice(0, 64)}`)) * 2;
+    const n = Number(BigInt(`0x${h.slice(off, off + 64)}`));
+    if (n > 200 || h.length < off + 64 + n * 2) return "";
+    const bytes = Uint8Array.from(h.slice(off + 64, off + 64 + n * 2).match(/../g) ?? [], (b) => parseInt(b, 16));
+    return new TextDecoder().decode(bytes).replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  } catch {
+    return "";
+  }
+}
+
+/** The token's own name() and symbol() on GIWA Sepolia. Display only: launch metadata and pages are judged on chain. */
+export async function tokenName(token: string): Promise<{ name: string; symbol: string }> {
+  const call = async (data: string) => {
+    const body = { jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: token, data }, "latest"] };
+    const res = await json(GIWA_RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    return typeof res?.result === "string" ? abiString(res.result) : "";
+  };
+  const [name, symbol] = await Promise.all([call("0x06fdde03"), call("0x95d89b41")]);
+  return { name: name.slice(0, 60), symbol: symbol.slice(0, 20) };
+}
+
 export const tokenUrl = (token: string) => `${GIWA_EXPLORER}/token/${token}`;
 export const giwaTxUrl = (hash: string) => `${GIWA_EXPLORER}/tx/${hash}`;

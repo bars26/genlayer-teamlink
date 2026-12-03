@@ -5,7 +5,7 @@ import { useState } from "react";
 import { STATUS, TOKEN_RE, formatGen, short, wei, type Link } from "@/lib/contracts/types";
 import { findLaunch, type Launch } from "@/lib/giwa";
 import { useWallet } from "@/lib/genlayer/wallet";
-import { useLinks, useWrite } from "@/lib/hooks/useTeamLink";
+import { useLinks, useTokenName, useWrite } from "@/lib/hooks/useTeamLink";
 import { Field, Notice, StateTag } from "./Field";
 import { Pager } from "./Pager";
 import { Button } from "./ui/button";
@@ -21,12 +21,20 @@ const host = (url: string) => {
 
 export function LinkRow({ l }: { l: Link }) {
   const s = STATUS[l.status];
+  const t = useTokenName(l.token);
   return (
     <li>
       <a href={`#/${l.token}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-border bg-card p-4 hover:border-accent">
         <StateTag tone={s.tone}>{s.label}</StateTag>
         <span className="mono text-sm">{short(l.token)}</span>
-        {l.title && <span className="text-sm">{l.title}</span>}
+        {t.name || t.symbol ? (
+          <span className="text-sm font-medium">
+            {t.name || t.symbol}
+            {t.name && t.symbol && <span className="ml-1 font-normal text-muted-foreground">{t.symbol}</span>}
+          </span>
+        ) : (
+          l.title && <span className="text-sm">{l.title}</span>
+        )}
         <span className="text-sm text-muted-foreground">{host(l.website) || "no website"}</span>
         {wei(l.bond) > 0n && <span className="ml-auto text-sm font-medium">{formatGen(l.bond)} GEN bond</span>}
       </a>
