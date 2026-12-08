@@ -55,6 +55,11 @@ test("who can do what", () => {
   const leaving = link({ bond: "1", unbond_after: "2026-12-05T12:00:00" });
   assert.ok(!actionsFor(leaving, team, now).has("release"));
   assert.ok(actionsFor(leaving, other, now + 3 * 86400_000).has("release"));
+  // after five unclear second readings: still bonded, challengeable, not releasable until a check links it again
+  const undecided = link({ status: "UNCLEAR", bond: "1", unbond_after: "2026-12-05T12:00:00" });
+  assert.ok(actionsFor(undecided, other, now).has("challenge"));
+  assert.ok(!actionsFor(undecided, other, now + 3 * 86400_000).has("release"));
+  assert.ok(actionsFor(undecided, other, now).has("check"));
 });
 
 test("amounts and times", () => {

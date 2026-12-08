@@ -1,16 +1,16 @@
 {
-  "contract": "0xaa7CD688019E01cCfE3770E0B85Da639e1A529F6",
+  "contract": "0x84E059C08ab83E7219C03126905f6b51e0FDd09e",
   "steps": [
     {
       "name": "yuzu: a launch that names ammora.org, which never mentions it",
-      "at": "2026-12-03T09:03:04.459Z",
+      "at": "2026-12-08T10:49:56.396Z",
       "note": "NOT_LINKED: the token address is not on the page; website https://ammora.org/; site links X false",
       "txs": [
         {
           "who": "scout",
           "call": "check(\"0x8817f338a376d9f842a4dfb8a5ba012d59c16a51\", 41470129, \"https://ammora.org/\")",
           "value": "0",
-          "hash": "0xfcc9975c0dad75cf95a4a2b8a6f91a96a65ab7517035e18c0a9b8736947f24f1",
+          "hash": "0x207df7f621536d6f95b2b88ed404c2898c0690faf213002d7ef4b256bf9c06c6",
           "status": "ACCEPTED",
           "exec": "SUCCESS",
           "returned": "{\"outcome\": \"NOT_LINKED\", \"reason\": \"the token address is not on the page\", \"change\": \"UNCLEAR -> NOT_LINKED\", \"status\": \"NOT_LINKED\"}"
@@ -19,14 +19,14 @@
     },
     {
       "name": "anvora: the launch's X account is on its site, the token address is not",
-      "at": "2026-12-03T09:03:32.191Z",
+      "at": "2026-12-08T10:50:18.369Z",
       "note": "NOT_LINKED: the token address is not on the page; claimed X @anvoraapp, linked from the site: true",
       "txs": [
         {
           "who": "scout",
           "call": "check(\"0x40a36078c9de72ffaafa7ba0925e179c669e5d6e\", 42290142, \"https://anvora.vercel.app/\")",
           "value": "0",
-          "hash": "0xef2930e91d25de7b645184947554fbd6f485f7d3c270d1a34e7c6f8028059d1f",
+          "hash": "0x1cd82860aa90da1bf6669bd62fa1b0c61e037022f34768dbcbc5f0bb75182aaa",
           "status": "ACCEPTED",
           "exec": "SUCCESS",
           "returned": "{\"outcome\": \"NOT_LINKED\", \"reason\": \"the token address is not on the page\", \"change\": \"UNCLEAR -> NOT_LINKED\", \"status\": \"NOT_LINKED\"}"
@@ -35,14 +35,14 @@
     },
     {
       "name": "refused: a page that is not on the website the launch names",
-      "at": "2026-12-03T09:03:43.305Z",
+      "at": "2026-12-08T10:50:26.474Z",
       "note": "not checked: the page is not on the website the launch names",
       "txs": [
         {
           "who": "scout",
           "call": "check(\"0x40a36078c9de72ffaafa7ba0925e179c669e5d6e\", 42290142, \"https://clearpad-giwa.vercel.app/\")",
           "value": "0",
-          "hash": "0xf4c63631f3f7caecb77d36aba55093c0eb1682270286b8d08a1e0c44f5275646",
+          "hash": "0x04a9a4ceea4537d2b679131c6a598046d66b904a6a808785689f437d6f8f4a27",
           "status": "ACCEPTED",
           "exec": "ERROR",
           "refused": "not checked: the page is not on the website the launch names"
@@ -51,14 +51,14 @@
     },
     {
       "name": "refused: the wrong launch block",
-      "at": "2026-12-03T09:03:54.077Z",
+      "at": "2026-12-08T10:50:34.517Z",
       "note": "not checked: no launch",
       "txs": [
         {
           "who": "scout",
           "call": "check(\"0x1de495b3e533ba65dd774c9dca5571e4cc9d007f\", 41609911, \"https://kiln-giwa.netlify.app/\")",
           "value": "0",
-          "hash": "0x6987135c9269d95977adee651e0e1cc46ce259032f53304f9cff57773b7af29d",
+          "hash": "0xd83f9fdfd91f179fbddf936c55e00fa9ddf2311b37d1a766e147e284f58a3942",
           "status": "ACCEPTED",
           "exec": "ERROR",
           "refused": "not checked: no launch"
@@ -67,90 +67,17 @@
     },
     {
       "name": "lumen: the demo site's official page names the token",
-      "at": "2026-12-03T09:32:29.184Z",
+      "at": "2026-12-08T10:51:39.289Z",
       "note": "LINKED: the site presents the token as its own; creator 0x4f80b5c475fced34fc9a07ffccf39e1adc1406bf; X linked true; bond 0",
       "txs": [
         {
           "who": "scout",
           "call": "check(\"0x1a29bc6838ed205ed29546afd9318c3fa5a66868\", 42945126, \"https://teamlink-demo-bars26.vercel.app/lumen.html\")",
           "value": "0",
-          "hash": "0x67695567755ed36bd1ddef876663e438be1b14195e550469090cec256955d283",
+          "hash": "0x61ef54eb79721de340e34d7dcd92e6c91a92dfbbbb4f8147c98ac5a30dc7ea64",
           "status": "ACCEPTED",
           "exec": "SUCCESS",
           "returned": "{\"outcome\": \"LINKED\", \"reason\": \"the site presents the token as its own\", \"change\": \"UNCLEAR -> LINKED\", \"status\": \"LINKED\"}"
-        }
-      ]
-    },
-    {
-      "name": "lumen: a challenge while the page still names the token pays the team",
-      "at": "2026-12-03T09:35:34.121Z",
-      "note": "LINKED; challenger credit 800000000000000000",
-      "txs": [
-        {
-          "who": "rival",
-          "call": "deposit()",
-          "value": "1",
-          "hash": "0x030ca3cc7c18623696af921555597b74c6116a0ad8d815b2c785636eb55d8aac",
-          "status": "ACCEPTED",
-          "exec": "SUCCESS",
-          "returned": "1000000000000000000"
-        },
-        {
-          "who": "rival",
-          "call": "challenge(\"0x1a29bc6838ed205ed29546afd9318c3fa5a66868\")",
-          "value": "0",
-          "hash": "0x90d31bbb4f4fc05ef5968717718b3279f4bca6f3f048cd3825a1467f0beb9e0a",
-          "status": "ACCEPTED",
-          "exec": "SUCCESS",
-          "returned": "{\"outcome\": \"LINKED\", \"reason\": \"the site presents the token as its own\", \"change\": \"dismissed: the stake goes to the team\", \"status\": \"LINKED\"}"
-        }
-      ]
-    },
-    {
-      "name": "lumen: the page stops naming the token, a challenge holds the stake",
-      "at": "2026-12-03T09:41:48.634Z",
-      "note": "CHALLENGED; second reading from 2026-12-03T11:41:30 UTC; stake 200000000000000000; bond 1000000000000000000",
-      "txs": [
-        {
-          "who": "rival",
-          "call": "challenge(\"0x1a29bc6838ed205ed29546afd9318c3fa5a66868\")",
-          "value": "0",
-          "hash": "0x59995d86bb4a98134b7e0156cd36eac4ff2a49a928fbcac343c1ef0d2e708067",
-          "status": "ACCEPTED",
-          "exec": "SUCCESS",
-          "returned": "{\"outcome\": \"NOT_LINKED\", \"reason\": \"the token address is not on the page\", \"change\": \"challenged: a second reading from 2026-12-03T11:41:30 decides\", \"status\": \"CHALLENGED\"}"
-        }
-      ]
-    },
-    {
-      "name": "lumen: the second reading confirms the break, the challenger takes stake and bond",
-      "at": "2026-12-03T11:43:25.129Z",
-      "note": "NOT_LINKED: the token address is not on the page; bond 0; challenger credit +1.2 GEN",
-      "txs": [
-        {
-          "who": "scout",
-          "call": "settle(\"0x1a29bc6838ed205ed29546afd9318c3fa5a66868\")",
-          "value": "0",
-          "hash": "0x7d52f6e10b735dddcf6e9cf1fd792556f77ced78889baefbb840b2b971f16df1",
-          "status": "ACCEPTED",
-          "exec": "SUCCESS",
-          "returned": "{\"outcome\": \"NOT_LINKED\", \"reason\": \"the token address is not on the page\", \"change\": \"upheld: the challenger takes the bond\", \"status\": \"NOT_LINKED\"}"
-        }
-      ]
-    },
-    {
-      "name": "lumen: the address is back on the page, a new check links it again without a bond",
-      "at": "2026-12-03T11:45:05.561Z",
-      "note": "LINKED: the site presents the token as its own; X linked true; bond 0",
-      "txs": [
-        {
-          "who": "scout",
-          "call": "check(\"0x1a29bc6838ed205ed29546afd9318c3fa5a66868\", 42945126, \"https://teamlink-demo-bars26.vercel.app/lumen.html\")",
-          "value": "0",
-          "hash": "0x58dd879382919abb93fec560760a3fee5ef9886f40902398f68705d4560d3eca",
-          "status": "ACCEPTED",
-          "exec": "SUCCESS",
-          "returned": "{\"outcome\": \"LINKED\", \"reason\": \"the site presents the token as its own\", \"change\": \"NOT_LINKED -> LINKED\", \"status\": \"LINKED\"}"
         }
       ]
     }
@@ -162,38 +89,6 @@
       "owed": "0",
       "withdrawn": "0",
       "balance": "0",
-      "ok": true
-    },
-    {
-      "label": "after a dismissed challenge",
-      "held": "1000000000000000000",
-      "owed": "1000000000000000000",
-      "withdrawn": "0",
-      "balance": "2000000000000000000",
-      "ok": true
-    },
-    {
-      "label": "while challenged",
-      "held": "1200000000000000000",
-      "owed": "800000000000000000",
-      "withdrawn": "0",
-      "balance": "2000000000000000000",
-      "ok": true
-    },
-    {
-      "label": "after a settled challenge",
-      "held": "0",
-      "owed": "2000000000000000000",
-      "withdrawn": "0",
-      "balance": "2000000000000000000",
-      "ok": true
-    },
-    {
-      "label": "after the re-check",
-      "held": "0",
-      "owed": "2000000000000000000",
-      "withdrawn": "0",
-      "balance": "2000000000000000000",
       "ok": true
     }
   ]

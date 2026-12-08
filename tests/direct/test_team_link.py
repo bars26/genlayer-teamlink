@@ -11,6 +11,8 @@ import pytest
 from tests.direct.conftest import (BLOCK, BOND, CONTRACT_PATH, GEN, META_URL, NO_ADDRESS, NOW, OFFICIAL, OTHER_PAGE, PAGE,
                                    SHORT, SITE, TOKEN, World, at, data_uri, launch_log, metadata, page, serve, to_hex)
 
+EMPTY = "<html><body><div id=\"app\"></div></body></html>"  # rendered, but no text at all
+
 LATER = "2026-12-03T14:01:00Z"  # past the two-hour challenge period
 DAYS_LATER = "2026-12-05T12:01:00Z"  # past the two-day unbonding period
 STAKE = BOND // 5
@@ -114,37 +116,42 @@ def test_one_role_word_or_other(pure, answer, role):
     assert pure["role_of"](answer) == role
 
 
-@pytest.mark.parametrize("reading, baseline, out", [
-    ({"state": "chain_unreachable"}, 0, "UNCLEAR"),
-    ({"state": "page_unreachable"}, 0, "UNCLEAR"),
-    ({"state": "metadata_http_403"}, 0, "UNCLEAR"),
-    ({"state": "metadata_http_404"}, 0, "UNCLEAR"),
-    ({"state": "metadata_http_404"}, 900, "NOT_LINKED"),
-    ({"state": "no_website"}, 0, "REFUSED"),
-    ({"state": "no_website"}, 900, "NOT_LINKED"),
-    ({"state": "page_not_on_claimed_site"}, 0, "REFUSED"),
-    ({"state": "page_not_on_claimed_site"}, 900, "NOT_LINKED"),
-    ({"state": "no_launch"}, 900, "REFUSED"),
-    ({"state": "ok", "address_on_page": 0, "text_chars": 100}, 0, "NOT_LINKED"),
-    ({"state": "ok", "address_on_page": 0, "text_chars": 400}, 900, "UNCLEAR"),  # half-rendered page
-    ({"state": "ok", "address_on_page": 0, "text_chars": 450}, 900, "NOT_LINKED"),
-    ({"state": "ok", "address_on_page": 1, "text_chars": 900, "role": "OFFICIAL"}, 0, "LINKED"),
-    ({"state": "ok", "address_on_page": 1, "text_chars": 900, "role": "WARNING"}, 0, "NOT_LINKED"),
-    ({"state": "ok", "address_on_page": 1, "text_chars": 900, "role": "LISTING"}, 0, "NOT_LINKED"),
-    ({"state": "ok", "address_on_page": 1, "text_chars": 900, "role": "OTHER"}, 0, "UNCLEAR"),
+@pytest.mark.parametrize("reading, bonded, out", [
+    ({"state": "chain_unreachable"}, False, "UNCLEAR"),
+    ({"state": "page_unreachable"}, False, "UNCLEAR"),
+    ({"state": "metadata_http_403"}, False, "UNCLEAR"),
+    ({"state": "metadata_http_404"}, False, "UNCLEAR"),
+    ({"state": "metadata_http_404"}, True, "NOT_LINKED"),
+    ({"state": "no_website"}, False, "REFUSED"),
+    ({"state": "no_website"}, True, "NOT_LINKED"),
+    ({"state": "page_not_on_claimed_site"}, False, "REFUSED"),
+    ({"state": "page_not_on_claimed_site"}, True, "NOT_LINKED"),
+    ({"state": "no_launch"}, True, "REFUSED"),
+    ({"state": "ok", "address_on_page": 0, "text_chars": 100}, False, "NOT_LINKED"),
+    ({"state": "ok", "address_on_page": 0, "text_chars": 12}, True, "NOT_LINKED"),  # short but complete: no address
+    ({"state": "ok", "address_on_page": 0, "text_chars": 0}, True, "UNCLEAR"),  # rendered nothing
+    ({"state": "ok", "address_on_page": 1, "text_chars": 900, "role": "OFFICIAL"}, False, "LINKED"),
+    ({"state": "ok", "address_on_page": 1, "text_chars": 900, "role": "WARNING"}, False, "NOT_LINKED"),
+    ({"state": "ok", "address_on_page": 1, "text_chars": 900, "role": "LISTING"}, False, "NOT_LINKED"),
+    ({"state": "ok", "address_on_page": 1, "text_chars": 900, "role": "OTHER"}, False, "UNCLEAR"),
 ])
-def test_outcomes(pure, reading, baseline, out):
-    assert pure["outcome"](reading, baseline)[0] == out
+def test_outcomes(pure, reading, bonded, out):
+    assert pure["outcome"](reading, bonded)[0] == out
 
 
-def test_validators_accept_only_matching_code_facts_and_a_cautious_leader(pure):
+def test_validators_accept_only_matching_code_facts_and_outcomes(pure):
     base = {k: "" for k in pure["_FIRM"]}
     linked, broken, unclear = ({**base, "outcome": o} for o in ("LINKED", "NOT_LINKED", "UNCLEAR"))
-    assert pure["agree"](linked, linked)
-    assert pure["agree"](unclear, linked) and pure["agree"](unclear, broken)  # UNCLEAR changes nothing
-    assert not pure["agree"](linked, broken) and not pure["agree"](broken, linked) and not pure["agree"](linked, unclear)
-    assert not pure["agree"]({**linked, "creator": "0x1"}, linked)  # code facts must match exactly
-    assert not pure["agree"]({**unclear, "x_linked": True}, linked)
+    for strict in (False, True):
+        assert pure["agree"](linked, linked, strict) and pure["agree"](unclear, unclear, strict)
+        assert not pure["agree"](linked, broken, strict) and not pure["agree"](broken, linked, strict)
+        assert not pure["agree"](linked, unclear, strict) and not pure["agree"](broken, unclear, strict)
+        assert not pure["agree"]({**linked, "creator": "0x1"}, linked, strict)  # code facts must match exactly
+        assert not pure["agree"]({**unclear, "x_linked": True}, unclear, strict)
+    # a plain check: a cautious leader changes nothing, so it is accepted
+    assert pure["agree"](unclear, linked, False) and pure["agree"](unclear, broken, False)
+    # a challenge or settlement: a leader's UNCLEAR is consequential and needs the validator's own UNCLEAR
+    assert not pure["agree"](unclear, linked, True) and not pure["agree"](unclear, broken, True)
 
 
 # --- checking ----------------------------------------------------------------------------------------------------
@@ -301,7 +308,7 @@ def test_the_bond_comes_back_two_days_after_asking(w):
 
 def test_who_can_challenge(w):
     w.linked()
-    w.fails(w.rival, "challenge", TOKEN, why="only a bonded LINKED link")
+    w.fails(w.rival, "challenge", TOKEN, why="only a bonded LINKED or UNCLEAR link")
     w.call(w.team, "bond", TOKEN, BOND)
     w.fails(w.team, "challenge", TOKEN, why="cannot challenge its own")
     w.call(w.rival, "withdraw")
@@ -324,10 +331,31 @@ def test_an_unclear_challenge_costs_nothing(w):
     assert w.credit(w.rival) == GEN and w.link()["status"] == "LINKED"
 
 
-def test_a_half_rendered_page_cannot_drop_a_bonded_link(w):
+def test_a_page_that_rendered_no_text_settles_nothing(w):
     w.linked(BOND)
-    assert w.challenge(html=SHORT)["outcome"] == "UNCLEAR"
-    assert w.credit(w.rival) == GEN
+    assert w.challenge(html=EMPTY)["change"] == "no ruling: nothing changes"
+    assert w.credit(w.rival) == GEN and w.link()["status"] == "LINKED"
+
+
+def test_a_shortened_complete_page_is_challenged_and_its_bond_cannot_leave(w):
+    """The team asks for its bond back and cuts its page down to a short, complete page without the address. The
+    challenge is not blocked by the page being short, the bond cannot be released mid-challenge, and the second
+    reading gives it to the challenger."""
+    w.linked(BOND)
+    assert w.link()["text_chars"] > 500
+    w.call(w.team, "unbond", TOKEN)
+    out = w.challenge(html=SHORT)
+    assert out["outcome"] == "NOT_LINKED" and out["reason"] == "the token address is not on the page"
+    assert out["status"] == "CHALLENGED" and w.credit(w.rival) == GEN - STAKE
+    at(w.vm, DAYS_LATER)  # past both the challenge period and the unbonding period
+    w.fails(w.team, "release", TOKEN, why="settle the open challenge first")
+    out = w.settle(html=SHORT)
+    assert out["change"] == "upheld: the challenger takes the bond" and out["status"] == "NOT_LINKED"
+    l = w.link()
+    assert l["bond"] == "0" and l["stake"] == "0" and l["unbond_after"] == "" and l["challenger"] == ""
+    assert w.credit(w.rival) == GEN + BOND and w.credit(w.team) == GEN - BOND
+    assert json.loads(w.c.totals())["held"] == "0"
+    w.fails(w.other, "release", TOKEN, why="has not asked")  # nothing left to release
 
 
 def test_an_upheld_challenge_takes_the_bond(w):
@@ -339,7 +367,7 @@ def test_an_upheld_challenge_takes_the_bond(w):
     serve(w.vm, w.team)
     w.fails(w.other, "check", TOKEN, BLOCK, PAGE, why="being challenged")
     w.fails(w.other, "settle", TOKEN, why="opens at 2026-12-03T14:00:00")
-    w.fails(w.rival, "challenge", TOKEN, why="only a bonded LINKED link")
+    w.fails(w.rival, "challenge", TOKEN, why="only a bonded LINKED or UNCLEAR link")
     at(w.vm, LATER)
     out = w.settle(html=NO_ADDRESS)
     assert out["change"] == "upheld: the challenger takes the bond" and out["status"] == "NOT_LINKED"
@@ -356,15 +384,100 @@ def test_a_team_that_restores_the_claim_keeps_its_bond_and_the_challenger_loses_
     assert w.credit(w.rival) == GEN and w.link()["bond"] == str(BOND)
 
 
-def test_a_challenge_dropped_after_five_unclear_second_readings(w):
+def test_five_unclear_settlements_never_restore_the_link(w):
+    """Five unclear second readings end the challenge with no ruling: the stake goes back, the link is UNCLEAR (not
+    LINKED), the bond stays held, cannot be released and can be challenged again. Only a reading that finds the page
+    presenting the token makes it LINKED and lets the bond go."""
     w.linked(BOND)
+    w.call(w.team, "unbond", TOKEN)
     w.challenge(answer="WARNING")
     at(w.vm, LATER)
-    for _ in range(4):
-        assert w.settle(html=None)["change"] == "none"
-    out = w.settle(html=None)
-    assert out["change"] == "dropped: the stake goes back" and out["status"] == "LINKED"
-    assert w.credit(w.rival) == GEN and w.link()["settle_tries"] == 5
+    for i in range(4):
+        out = w.settle(html=None if i % 2 else EMPTY)
+        assert out["change"] == "none" and out["status"] == "CHALLENGED"
+    assert w.link()["settle_tries"] == 4 and w.credit(w.rival) == GEN - STAKE
+    out = w.settle(answer="I cannot tell")
+    assert out["outcome"] == "UNCLEAR" and out["status"] == "UNCLEAR"
+    assert out["change"].startswith("no ruling after five unclear readings")
+    l = w.link()
+    assert l["bond"] == str(BOND) and l["stake"] == "0" and l["challenger"] == "" and l["settle_tries"] == 5
+    assert w.credit(w.rival) == GEN and w.credit(w.team) == GEN - BOND
+    assert json.loads(w.c.totals())["held"] == str(BOND)
+    at(w.vm, DAYS_LATER)
+    w.fails(w.team, "release", TOKEN, why="the link is not LINKED")
+    w.fails(w.team, "bond", TOKEN, BOND, why="only a LINKED link")
+    assert w.check(html=NO_ADDRESS)["change"] == "none: a bonded link changes only through a challenge"
+    assert w.check(answer="unsure")["change"] == "none" and w.link()["status"] == "UNCLEAR"
+    # an UNCLEAR bonded link can be challenged again, and that challenge can be upheld
+    assert w.challenge(html=NO_ADDRESS)["status"] == "CHALLENGED"
+    at(w.vm, "2026-12-05T14:02:00Z")
+    assert w.settle()["status"] == "LINKED"  # the team fixed its page: affirmative evidence
+    assert w.credit(w.rival) == GEN
+    assert w.call(w.other, "release", TOKEN) == str(BOND)
+    assert w.credit(w.team) == GEN and json.loads(w.c.totals())["held"] == "0"
+
+
+def test_an_unclear_bonded_link_is_linked_again_only_by_a_reading_that_finds_the_token(w):
+    w.linked(BOND)
+    w.challenge(html=NO_ADDRESS)
+    at(w.vm, LATER)
+    for _ in range(5):
+        w.settle(html=None)
+    assert w.link()["status"] == "UNCLEAR"
+    out = w.check()
+    assert out["change"] == "UNCLEAR -> LINKED" and w.link()["bond"] == str(BOND)
+    assert w.challenge()["change"] == "dismissed: the stake goes to the team"  # challengeable as LINKED again
+
+
+def test_a_settlement_needs_the_validators_to_reach_the_leaders_outcome(w):
+    """The page has dropped the address. A leader whose reading is UNCLEAR (its render failed) cannot use up a
+    settlement try against validators that read the page firmly: they reject it, so that round does not count. When a
+    leader reads the page, the validators agree and the challenge is upheld."""
+    w.linked(BOND)
+    w.challenge(html=NO_ADDRESS)
+    at(w.vm, LATER)
+    out = w.settle(html=None)  # the leader could not render the page
+    assert out["outcome"] == "UNCLEAR"
+    serve(w.vm, w.team, html=NO_ADDRESS)  # what the validators see
+    assert w.vm.run_validator() is False
+    serve(w.vm, w.team, html=None)  # validators that could not render it either accept the UNCLEAR
+    assert w.vm.run_validator() is True
+    # the rejected round leaves the challenge open; the next leader reads the page and the validators agree
+    out = w.settle(html=NO_ADDRESS)
+    assert w.vm.run_validator() is True
+    assert out["change"] == "upheld: the challenger takes the bond" and out["status"] == "NOT_LINKED"
+    assert w.link()["bond"] == "0" and w.credit(w.rival) == GEN + BOND
+    assert json.loads(w.c.totals())["held"] == "0"
+
+
+def test_a_leader_cannot_restore_a_link_the_validators_read_as_broken(w):
+    w.linked(BOND)
+    w.challenge(html=NO_ADDRESS)
+    serve(w.vm, w.team, html=NO_ADDRESS)
+    assert w.vm.run_validator() is True  # the challenge reading itself was agreed
+    at(w.vm, LATER)
+    w.settle()  # a leader that reports the page as LINKED
+    serve(w.vm, w.team, html=NO_ADDRESS)
+    assert w.vm.run_validator() is False
+    serve(w.vm, w.team, html=None)  # nor can it be met by validators who read nothing firm
+    assert w.vm.run_validator() is False
+
+
+def test_a_challenge_needs_the_validators_too(w):
+    w.linked(BOND)
+    assert w.challenge(html=None)["change"] == "no ruling: nothing changes"  # leader UNCLEAR
+    serve(w.vm, w.team, html=NO_ADDRESS)
+    assert w.vm.run_validator() is False  # the validators would have challenged: the round is rejected
+    serve(w.vm, w.team)
+    assert w.vm.run_validator() is False  # nor do validators who find the link accept it
+
+
+def test_a_plain_check_still_accepts_a_cautious_leader(w):
+    w.linked()
+    assert w.check(answer="It might be OFFICIAL or a LISTING")["outcome"] == "UNCLEAR"  # the leader's model hedged
+    serve(w.vm, w.team)
+    assert w.vm.run_validator() is True  # an UNCLEAR check changes nothing
+    assert w.link()["status"] == "LINKED"
 
 
 def test_a_launch_that_stops_naming_the_site_breaks_a_bonded_link(w):

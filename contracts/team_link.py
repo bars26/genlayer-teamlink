@@ -15,7 +15,11 @@ The launch wallet can then back the link with a bond, from the same address on G
 wallet. Anyone can challenge a bonded link with a stake: if the page no longer names the token, and still does not in a
 second reading at least two hours later, the challenger takes the bond. A team that has really moved the claim keeps it
 by fixing the page in that window; the challenger then gets the stake back. A challenge that finds the link intact
-pays the stake to the team.
+pays the stake to the team. A page that renders without the address counts as not naming it, however short it is:
+two readings two hours apart, each agreed by the validators, stand in for guessing whether a page rendered in full.
+Readings that settle nothing never restore a link: after five unclear second readings the link is UNCLEAR, its bond
+stays held and challengeable, and only a reading that finds the page presenting the token again makes it LINKED and
+lets the bond go back.
 
 A link says the launch wallet and the website belong together. It is not a safety rating: scammers can link their own
 token to their own site. No transaction that needs a reading carries GEN: bonds and stakes come from deposited credit,
@@ -95,11 +99,10 @@ _MIN_STAKE = 10**16  # ... and at least 0.01 GEN
 # So each lasts at least this long, and only unlocks the next step: nobody loses a right when it ends.
 _CHALLENGE_MINUTES = 120
 _UNBOND_MINUTES = 2880  # a bond stays challengeable for two days after the team asks for it back
-_MAX_SETTLE_TRIES = 5  # unclear second readings before a challenge is dropped with no ruling
+_MAX_SETTLE_TRIES = 5  # unclear second readings before a challenge ends with no ruling (the link becomes UNCLEAR)
 _MAX_URL = 400
 _MAX_METADATA = 65536
 _SNIPPETS, _SNIPPET_SIDE = 3, 400  # passages around the address the model sees, and characters on each side
-_FULL_PAGE = 2  # a reading that drops a bonded link must render at least 1/2 of the text it had when linked
 
 ASK = """You are checking one web page for a token verification service.
 
@@ -231,23 +234,26 @@ def role_of(answer) -> str:
     return found[0] if len(found) == 1 else "OTHER"
 
 
-def outcome(r: dict, baseline_chars: int) -> tuple:
-    """(LINKED | NOT_LINKED | UNCLEAR | REFUSED, reason) for one reading. `baseline_chars` > 0 when a bonded link is
-    being re-read: then a missing address only counts if the page rendered at least half of its text."""
+def outcome(r: dict, bonded: bool) -> tuple:
+    """(LINKED | NOT_LINKED | UNCLEAR | REFUSED, reason) for one reading. `bonded` when a bonded link is being re-read:
+    then a launch that no longer names the site breaks the link instead of refusing the request.
+
+    A page that rendered text without the address does not name the token, whatever its length: a team cannot keep a
+    challenge open by shortening its page. A page that rendered no text at all is UNCLEAR."""
     state = r["state"]
     if state in ("chain_unreachable", "page_unreachable", "metadata_unreachable"):
         return UNCLEAR, state.replace("_", " ")
     if state.startswith("metadata_http_"):
         gone = state in ("metadata_http_404", "metadata_http_410")
-        return (NOT_LINKED, "the launch metadata is gone") if gone and baseline_chars else (UNCLEAR, state.replace("_", " "))
+        return (NOT_LINKED, "the launch metadata is gone") if gone and bonded else (UNCLEAR, state.replace("_", " "))
     if state in ("no_website", "page_not_on_claimed_site"):
         reason = "the launch metadata names no website" if state == "no_website" else "the page is not on the website the launch names"
-        return (NOT_LINKED if baseline_chars else REFUSED), reason
+        return (NOT_LINKED if bonded else REFUSED), reason
     if state != "ok":
         return REFUSED, state.replace("_", " ")
     if r["address_on_page"] == 0:
-        if baseline_chars and r["text_chars"] * _FULL_PAGE < baseline_chars:
-            return UNCLEAR, "the page rendered only part of its text"
+        if int(r.get("text_chars") or 0) == 0:
+            return UNCLEAR, "the page rendered no text"
         return NOT_LINKED, "the token address is not on the page"
     role = r["role"]
     if role == "OFFICIAL":
@@ -259,7 +265,7 @@ def outcome(r: dict, baseline_chars: int) -> tuple:
     return UNCLEAR, "the model could not tell what the page says about the token"
 
 
-def read_link(token: str, block: int, page_url: str, baseline_chars: int) -> dict:
+def read_link(token: str, block: int, page_url: str) -> dict:
     """One validator's reading. Runs inside a nondet block."""
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_getLogs", "params": [{
         "address": FACTORY, "fromBlock": hex(block), "toBlock": hex(block),
@@ -324,33 +330,36 @@ def read_link(token: str, block: int, page_url: str, baseline_chars: int) -> dic
 
 # Fields code decides: validators must match the leader on every one of them.
 _FIRM = ("state", "token", "curve", "creator", "config", "launch_tx", "metadata_sha256", "website", "claimed_x",
-         "claimed_tg", "x_linked", "tg_linked", "found", "full")
+         "claimed_tg", "x_linked", "tg_linked", "found")
 
 
-def _summary(r: dict, baseline_chars: int) -> dict:
-    o, reason = outcome(r, baseline_chars)
-    s = {**r, "outcome": o, "reason": reason, "found": int(r.get("address_on_page") or 0) > 0}
-    s["full"] = not baseline_chars or int(r.get("text_chars") or 0) * _FULL_PAGE >= baseline_chars
-    return s
+def _summary(r: dict, bonded: bool) -> dict:
+    o, reason = outcome(r, bonded)
+    return {**r, "outcome": o, "reason": reason, "found": int(r.get("address_on_page") or 0) > 0}
 
 
-def agree(leader: dict, mine: dict) -> bool:
-    """A validator accepts the leader's reading when every code-decided field matches and the outcome matches, or the
-    leader's outcome is UNCLEAR, which changes no link and moves no GEN."""
+def agree(leader: dict, mine: dict, strict: bool) -> bool:
+    """A validator accepts the leader's reading when every code-decided field matches and the outcome matches.
+
+    In a plain check (`strict` False) a leader's UNCLEAR is also accepted: there it changes no link and moves no GEN.
+    In a challenge or a settlement (`strict` True) every outcome has consequences, UNCLEAR included (it uses up one of
+    the five second readings), so the validator's own outcome must be the same."""
     if any(leader.get(k) != mine.get(k) for k in _FIRM):
         return False
-    return leader["outcome"] == mine["outcome"] or leader["outcome"] == UNCLEAR
+    return leader["outcome"] == mine["outcome"] or (not strict and leader["outcome"] == UNCLEAR)
 
 
-def _reading(token: str, block: int, page_url: str, baseline_chars: int) -> dict:
+def _reading(token: str, block: int, page_url: str, bonded: bool) -> dict:
+    """One agreed reading. A bonded re-read (challenge, settle) needs the validators to reach the same outcome."""
+
     def run() -> str:
-        return json.dumps(_summary(read_link(token, block, page_url, baseline_chars), baseline_chars))
+        return json.dumps(_summary(read_link(token, block, page_url), bonded))
 
     def validator_fn(leader) -> bool:
         if not isinstance(leader, gl.vm.Return):
             return False
         try:
-            return agree(json.loads(leader.calldata), json.loads(run()))
+            return agree(json.loads(leader.calldata), json.loads(run()), bonded)
         except Exception:
             return False
 
@@ -381,7 +390,7 @@ class Link:
     title: str
     quote: str
     evidence: str
-    text_chars: u256  # of the page when it was linked: a reading that drops a bonded link must render half of it
+    text_chars: u256  # of the page when it was last linked (shown, not used in any rule)
     checked_at: str
     linked_at: str
     bond: u256
@@ -511,7 +520,9 @@ class TeamLink(_Contract):
 
         A first check, or one of an UNCLEAR or NOT_LINKED link, records what it finds. A link that is LINKED keeps its
         page: a check of another page can only move it to that page if that page links too, and a check of its own
-        page can drop it only while it has no bond (a bonded link changes only through a challenge)."""
+        page can drop it only while it has no bond. A bonded link changes only through a challenge, except that a
+        bonded UNCLEAR link (left so by a challenge that found nothing firm) becomes LINKED again on a reading that
+        finds the page presenting the token."""
         t, b, url = self._token(token), self._block(block), self._url(page_url)
         l = self.links.get(t)
         if l is not None:
@@ -519,7 +530,7 @@ class TeamLink(_Contract):
                 raise _Err("this link is being challenged: settle the challenge first")
             if b != int(l.block):
                 raise _Err(f"this token was launched in block {int(l.block)}")
-        r = _reading(t, b, url, 0)
+        r = _reading(t, b, url, False)
         if r["outcome"] == REFUSED:
             raise _Err(f"not checked: {r['reason']}")
         if l is None and "creator" not in r:
@@ -543,7 +554,7 @@ class TeamLink(_Contract):
                 l.page_url, l.reason, l.checked_at = url, r["reason"], self._now()
         elif l.status == LINKED and url != l.page_url and r["outcome"] != LINKED:
             change = "none: another page cannot drop a link"
-        elif l.status == LINKED and int(l.bond) > 0 and r["outcome"] != LINKED:
+        elif int(l.bond) > 0 and r["outcome"] != LINKED:
             change = "none: a bonded link changes only through a challenge"
         else:
             change = "moved page" if url != l.page_url and l.status == LINKED else ("same" if l.status == r["outcome"] else f"{l.status} -> {r['outcome']}")
@@ -589,13 +600,16 @@ class TeamLink(_Contract):
 
     @gl.public.write
     def release(self, token: str) -> str:
-        """Anyone, once unbond_after has passed and no challenge is open: the bond goes back to the launch wallet's
-        credit."""
+        """Anyone, once unbond_after has passed and the link is LINKED: the bond goes back to the launch wallet's
+        credit. A challenged link must be settled first, and an UNCLEAR one read as LINKED again: a bond never leaves
+        on readings that found nothing firm."""
         l = self._link(token)
         if not l.unbond_after or self._now() < l.unbond_after:
             raise _Err("the bond cannot be released yet" if l.unbond_after else "the team has not asked for the bond")
         if l.status == CHALLENGED:
             raise _Err("settle the open challenge first")
+        if l.status != LINKED:
+            raise _Err("the link is not LINKED: a check must find the page presenting the token before the bond goes back")
         amount = int(l.bond)
         l.bond, l.unbond_after = u256(0), ""
         self.held_total = _plus(self.held_total, -amount)
@@ -607,24 +621,25 @@ class TeamLink(_Contract):
 
     @gl.public.write
     def challenge(self, token: str) -> str:
-        """Anyone but the team: re-read a bonded LINKED link's own page, staking stake_for(token) from credit.
+        """Anyone but the team: re-read a bonded link's own page (LINKED, or UNCLEAR after an undecided challenge),
+        staking stake_for(token) from credit. The validators must reach the leader's outcome.
 
-        LINKED: the stake goes to the team. UNCLEAR: nothing happens. NOT_LINKED: the stake is held and, from
-        challenge_until on, anyone can settle() with a second reading."""
+        LINKED: the stake goes to the team (and an UNCLEAR link is LINKED again). UNCLEAR: nothing happens. NOT_LINKED:
+        the stake is held and, from challenge_until on, anyone can settle() with a second reading."""
         l = self._link(token)
         who = gl.message.sender_address
         if who.as_hex.lower() == l.creator:
             raise _Err("the team cannot challenge its own link")
-        if l.status != LINKED or int(l.bond) == 0:
-            raise _Err("only a bonded LINKED link can be challenged")
+        if l.status not in (LINKED, UNCLEAR) or int(l.bond) == 0:
+            raise _Err("only a bonded LINKED or UNCLEAR link can be challenged")
         stake = self._stake(l)
         self._need(who, stake)  # checked before the reading, taken only after it
-        r = _reading(l.token, int(l.block), l.page_url, int(l.text_chars))
+        r = _reading(l.token, int(l.block), l.page_url, True)
         if r["outcome"] in (LINKED, UNCLEAR, REFUSED):
             if r["outcome"] == LINKED:
                 self._debit(who, stake)
                 self._credit(l.creator, stake)
-                l.checked_at = self._now()
+                self._apply(l, r)
                 change = "dismissed: the stake goes to the team"
             else:
                 change = "no ruling: nothing changes"
@@ -645,15 +660,17 @@ class TeamLink(_Contract):
     def settle(self, token: str) -> str:
         """Anyone, from challenge_until on: the second reading of a challenged link.
 
-        NOT_LINKED: the challenger gets the stake back and the bond, and the link is NOT_LINKED. LINKED: the link
-        stands and the challenger gets the stake back. UNCLEAR: try again later; after five, the challenge is dropped
-        and the stake returned."""
+        The validators must reach the leader's outcome, UNCLEAR included. NOT_LINKED: the challenger gets the stake back
+        and the bond, and the link is NOT_LINKED. LINKED: the link stands and the challenger gets the stake back.
+        UNCLEAR: try again later. After five unclear readings the challenge ends with no ruling: the challenger gets the
+        stake back, and the link becomes UNCLEAR, not LINKED, with its bond still held. Its bond cannot be released and
+        anyone can challenge again until a reading finds the page presenting the token."""
         l = self._link(token)
         if l.status != CHALLENGED:
             raise _Err("no open challenge")
         if self._now() < l.challenge_until:
             raise _Err(f"the second reading opens at {l.challenge_until}")
-        r = _reading(l.token, int(l.block), l.page_url, int(l.text_chars))
+        r = _reading(l.token, int(l.block), l.page_url, True)
         stake, challenger = int(l.stake), l.challenger.as_hex
         if r["outcome"] in (UNCLEAR, REFUSED):
             l.settle_tries = _plus(l.settle_tries, 1)
@@ -661,10 +678,10 @@ class TeamLink(_Contract):
                 self._record(l, "settle", r, "no ruling: try again later")
                 self.links[l.token] = l
                 return json.dumps({"outcome": r["outcome"], "reason": r["reason"], "change": "none", "status": l.status})
-            l.status, l.reason = LINKED, "challenge dropped after five unclear readings"
-            change = "dropped: the stake goes back"
+            l.status, l.reason, l.checked_at = UNCLEAR, "a challenge ended after five unclear readings", self._now()
+            change = "no ruling after five unclear readings: the stake goes back, the bond stays held, the link is UNCLEAR"
         elif r["outcome"] == LINKED:
-            l.status, l.reason, l.checked_at = LINKED, r["reason"], self._now()
+            self._apply(l, r)
             change = "restored: the page names the token again; the stake goes back"
         else:
             bond = int(l.bond)

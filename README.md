@@ -31,10 +31,10 @@ behind this token*, so a token that borrows a known project's name and website s
 
 ## Live run
 
-Contract on GenLayer Studio:
-[`0xaa7CD688019E01cCfE3770E0B85Da639e1A529F6`](https://explorer-studio.genlayer.com/address/0xaa7CD688019E01cCfE3770E0B85Da639e1A529F6).
+Contract on GenLayer Studio (v1.1):
+[`0x84E059C08ab83E7219C03126905f6b51e0FDd09e`](https://explorer-studio.genlayer.com/address/0x84E059C08ab83E7219C03126905f6b51e0FDd09e).
 Its deployed code is identical to [`contracts/team_link.py`](contracts/team_link.py)
-(`node scripts/verify-code.mjs 0xaa7CD688019E01cCfE3770E0B85Da639e1A529F6`). We ran it on 3 December 2026 against real
+(`node scripts/verify-code.mjs 0x84E059C08ab83E7219C03126905f6b51e0FDd09e`). We ran it on 8 December 2026 against real
 Ammora launches on GIWA Sepolia. Every call is in [docs/REPRODUCTION.md](docs/REPRODUCTION.md).
 
 | Step | Result |
@@ -44,17 +44,29 @@ Ammora launches on GIWA Sepolia. Every call is in [docs/REPRODUCTION.md](docs/RE
 | A check pointed at a page outside the website the launch names | Refused |
 | A check with the wrong launch block | Refused: no launch at that block |
 | LUMEN, launched for this demo through Clearpad, page names it as the official contract | **Same team**, X linked from the site |
-| The launch wallet bonds 1 GEN | Bonded (only the creator may) |
-| A rival challenges while the page still names the token | Dismissed: the 0.2 GEN stake goes to the team |
-| The address is taken off the page, the rival challenges again | Under challenge, stake held, second reading in two hours |
-| Second reading, two hours later | Upheld: not linked, the challenger gets the 0.2 GEN stake back plus the 1 GEN bond |
-| The address goes back on the page, a new check | **Same team** again, with no bond until the team posts a new one |
 
 The contract's balance matched its books (bonds + open stakes + credit owed + withdrawn = paid in) at every check.
 
-The app itself was then tested with MetaMask by the wallet that launched LUMEN: withdraw, a check through the form, a
-0.5 GEN bond (with the app's automatic deposit) and the start of the two-day exit, all 5 transactions finalized with
-SUCCESS ([MetaMask test](docs/REPRODUCTION.md#metamask-test)).
+### v1.1: what changed after review
+
+- **A shortened page cannot block a challenge.** v1 treated a reading that rendered less than half of the page's earlier
+  text as unclear, so a team could cut its page down, keep every challenge unclear and take its bond out through
+  `unbond`. Now a page that renders text without the address does not name the token, whatever its length; only a page
+  that renders no text at all is unclear. Two readings two hours apart, each agreed by the validators, guard against a
+  bad render instead.
+- **Validators must agree on consequential outcomes.** In `challenge` and `settle` a validator accepts the leader's
+  reading only if its own reading reaches the same outcome, UNCLEAR included (an unclear second reading uses up one of
+  five tries). Only a plain `check`, where UNCLEAR changes nothing, still accepts a cautious leader.
+- **Unclear readings never restore a link.** After five unclear second readings the challenger gets the stake back and
+  the link becomes UNCLEAR, not LINKED. Its bond stays held, cannot be released, and can be challenged again, until a
+  reading finds the page presenting the token.
+- Contract tests cover each case: a shortened-but-complete page challenged and settled while the team is leaving
+  (bond to the challenger, `release` refused mid-challenge), five unclear settlements (status, stake, held bond, refused
+  release, re-challenge, restore by a LINKED reading), and a leader returning UNCLEAR while a validator reaches a firm
+  verdict, run through the validator function itself (`run_validator`).
+
+The v1 run, with the bonded LUMEN challenges and the MetaMask test, is kept in [docs/v1/REPRODUCTION.md](docs/v1/REPRODUCTION.md)
+(contract `0xaa7CD688019E01cCfE3770E0B85Da639e1A529F6`).
 
 ## Why GenLayer
 
@@ -65,15 +77,20 @@ the party you have to trust. On GenLayer every validator reads all three itself 
 Most of the answer is plain code, so validators can agree on it exactly: the launch fields, the metadata hash, whether
 the address is on the page, which X and Telegram links the page has. The model gives one word about a few passages, and
 only when the address is there. A validator accepts the leader's reading only if the code fields match and the outcome
-matches, or if the leader was unsure (UNCLEAR), which changes nothing.
+matches. In a plain `check` it also accepts a leader that was unsure (UNCLEAR), which changes nothing there. In a
+`challenge` or `settle` every outcome has consequences, UNCLEAR included, so the validators must reach the same one.
 
 ### Why a bond and two readings
 
 A website can change after a check. A plain re-check would let anyone flip a link with one bad render. So a link with a
 bond only changes through a challenge, and a challenge only wins after two readings at least two hours apart that both
-miss the address. A page that renders less than half the text it had at the last good reading counts as unclear, not
-as missing. After five unclear second readings the challenge is dropped and the stake returned. The team can also
-leave: `unbond` starts a two-day wait in which the bond can still be challenged, then `release` returns it.
+miss the address, each agreed by the validators. A page that renders text without the address counts as missing it,
+however short the page is: a team cannot keep a challenge open by cutting its page down. Only a page that renders no
+text at all is unclear. Unclear readings never restore a link: after five unclear second readings the challenger gets
+the stake back and the link becomes UNCLEAR with its bond still held. That bond cannot be released, and anyone can
+challenge again, until a reading finds the page presenting the token. The team can also leave: `unbond` starts a
+two-day wait in which the bond can still be challenged, then `release` returns it, but only while the link is LINKED
+and no challenge is open.
 
 ### What the model is shown
 
@@ -88,8 +105,8 @@ runs.
 |---|---|---|
 | `check(token, block, page_url)` | anyone | Reads the launch, metadata and page; records LINKED / NOT_LINKED / UNCLEAR. Refused while challenged, or when it would only change a bonded link (use `challenge`). |
 | `bond(token, amount)` | the launch wallet | Adds credit to the bond of a LINKED token (at least 0.1 GEN in all). |
-| `unbond(token)` / `release(token)` | the launch wallet / anyone | Starts the two-day exit, then returns the bond to the team's credit. |
-| `challenge(token)` | anyone but the team | Stakes a fifth of the bond (at least 0.01 GEN) and reads the page again. |
+| `unbond(token)` / `release(token)` | the launch wallet / anyone | Starts the two-day exit, then returns the bond to the team's credit (only while LINKED). |
+| `challenge(token)` | anyone but the team | Stakes a fifth of the bond (at least 0.01 GEN) and reads the page again (a bonded LINKED or UNCLEAR link). |
 | `settle(token)` | anyone, two hours after a challenge | The second reading; pays out as above. |
 | `deposit()` / `withdraw()` | anyone | Bonds and stakes come from credit; winnings land there. |
 

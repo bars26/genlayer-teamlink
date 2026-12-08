@@ -123,8 +123,8 @@ export function actionsFor(l: Link, who: string | null | undefined, now: number)
   const bonded = wei(l.bond) > 0n;
   if (team && l.status === "LINKED" && !l.unbond_after) out.add("bond");
   if (team && bonded && !l.unbond_after && l.status !== "CHALLENGED") out.add("unbond");
-  if (bonded && l.unbond_after && at(l.unbond_after) <= now && l.status !== "CHALLENGED") out.add("release");
-  if (!team && bonded && l.status === "LINKED") out.add("challenge");
+  if (bonded && l.unbond_after && at(l.unbond_after) <= now && l.status === "LINKED") out.add("release");
+  if (!team && bonded && (l.status === "LINKED" || l.status === "UNCLEAR")) out.add("challenge");
   if (l.status === "CHALLENGED" && at(l.challenge_until) <= now) out.add("settle");
   return out;
 }

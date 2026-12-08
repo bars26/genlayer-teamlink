@@ -92,11 +92,17 @@ function Actions({ l }: { l: Link }) {
         <p className="text-muted-foreground">
           A challenge re-reads the page. If it still names the token, your stake goes to the team. If it does not, your stake is held and a second
           reading two hours later decides: still missing, and you get your stake back plus the {formatGen(l.bond)} GEN bond; back on the page, and you
-          get your stake back. An unclear reading takes nothing.
+          get your stake back. An unclear reading takes nothing. A page that renders without the address counts as missing it, however short.
+        </p>
+      )}
+      {wei(l.bond) > 0n && l.status === "UNCLEAR" && (
+        <p className="text-muted-foreground">
+          A challenge ended after five unclear readings. The bond stays held and can be challenged again; it can only go back to the team
+          after a check finds the page presenting the token.
         </p>
       )}
       {l.status === "CHALLENGED" && !can.has("settle") && <p className="text-muted-foreground">The second reading opens {timeLeft(l.challenge_until, now)} ({formatTime(l.challenge_until)}). Anyone can then settle it.</p>}
-      {l.unbond_after && !can.has("release") && <p className="text-muted-foreground">The bond can be released {timeLeft(l.unbond_after, now)} ({formatTime(l.unbond_after)}). It can be challenged until then.</p>}
+      {l.unbond_after && !can.has("release") && l.status !== "UNCLEAR" && <p className="text-muted-foreground">The bond can be released {timeLeft(l.unbond_after, now)} ({formatTime(l.unbond_after)}). It can be challenged until then.</p>}
     </div>
   );
 }

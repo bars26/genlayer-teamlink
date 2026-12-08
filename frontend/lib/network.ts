@@ -17,7 +17,7 @@ const STUDIO: Network = {
   chainName: "GenLayer Studio",
   rpc: "https://studio.genlayer.com/api",
   explorer: "https://explorer-studio.genlayer.com",
-  contract: process.env.NEXT_PUBLIC_STUDIO_CONTRACT || "0xaa7CD688019E01cCfE3770E0B85Da639e1A529F6",
+  contract: process.env.NEXT_PUBLIC_STUDIO_CONTRACT || "0x84E059C08ab83E7219C03126905f6b51e0FDd09e",
 };
 
 export const currentNetwork = (): Network => STUDIO;
