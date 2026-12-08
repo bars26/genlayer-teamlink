@@ -80,6 +80,79 @@
           "returned": "{\"outcome\": \"LINKED\", \"reason\": \"the site presents the token as its own\", \"change\": \"UNCLEAR -> LINKED\", \"status\": \"LINKED\"}"
         }
       ]
+    },
+    {
+      "name": "lumen: a challenge while the page still names the token pays the team",
+      "at": "2026-12-08T10:59:08.152Z",
+      "note": "LINKED; challenger credit 960000000000000000",
+      "txs": [
+        {
+          "who": "rival",
+          "call": "deposit()",
+          "value": "1",
+          "hash": "0xf440c80473f8edcefe0fbf09fb5b512b6275d26f167af2e42a3ed70b6978d2b1",
+          "status": "ACCEPTED",
+          "exec": "SUCCESS",
+          "returned": "1000000000000000000"
+        },
+        {
+          "who": "rival",
+          "call": "challenge(\"0x1a29bc6838ed205ed29546afd9318c3fa5a66868\")",
+          "value": "0",
+          "hash": "0x6f177f0e1ad7c09353ce93c592ce0df8e5d9c8c7de3172ab67b37efaa9093ce1",
+          "status": "ACCEPTED",
+          "exec": "SUCCESS",
+          "returned": "{\"outcome\": \"LINKED\", \"reason\": \"the site presents the token as its own\", \"change\": \"dismissed: the stake goes to the team\", \"status\": \"LINKED\"}"
+        }
+      ]
+    },
+    {
+      "name": "lumen: the page is cut down to a short page without the address, a challenge holds the stake",
+      "at": "2026-12-08T11:00:38.773Z",
+      "note": "CHALLENGED; second reading from 2026-12-08T13:00:24 UTC; stake 40000000000000000; bond 200000000000000000",
+      "txs": [
+        {
+          "who": "rival",
+          "call": "challenge(\"0x1a29bc6838ed205ed29546afd9318c3fa5a66868\")",
+          "value": "0",
+          "hash": "0x70e0272b9185a5def3492791873a369063ab3de65160c7fb3aa250a72e6f0283",
+          "status": "ACCEPTED",
+          "exec": "SUCCESS",
+          "returned": "{\"outcome\": \"NOT_LINKED\", \"reason\": \"the token address is not on the page\", \"change\": \"challenged: a second reading from 2026-12-08T13:00:24 decides\", \"status\": \"CHALLENGED\"}"
+        }
+      ]
+    },
+    {
+      "name": "lumen: the second reading confirms the break, the challenger takes stake and bond",
+      "at": "2026-12-08T13:02:27.275Z",
+      "note": "NOT_LINKED: the token address is not on the page; bond 0; challenger credit +0.24 GEN",
+      "txs": [
+        {
+          "who": "scout",
+          "call": "settle(\"0x1a29bc6838ed205ed29546afd9318c3fa5a66868\")",
+          "value": "0",
+          "hash": "0x9290a21a15c91bb8e3916254cec5ae7f16e46f9c6bfb7b9cbe0abc892532e0fb",
+          "status": "ACCEPTED",
+          "exec": "SUCCESS",
+          "returned": "{\"outcome\": \"NOT_LINKED\", \"reason\": \"the token address is not on the page\", \"change\": \"upheld: the challenger takes the bond\", \"status\": \"NOT_LINKED\"}"
+        }
+      ]
+    },
+    {
+      "name": "lumen: the address is back on the page, a new check links it again without a bond",
+      "at": "2026-12-08T13:04:12.508Z",
+      "note": "LINKED: the site presents the token as its own; X linked true; bond 0",
+      "txs": [
+        {
+          "who": "scout",
+          "call": "check(\"0x1a29bc6838ed205ed29546afd9318c3fa5a66868\", 42945126, \"https://teamlink-demo-bars26.vercel.app/lumen.html\")",
+          "value": "0",
+          "hash": "0x659897c02b2e07fc81c8b6ded1c1a61a9dfe1f087f10a2f5cf8c73ff5748ff16",
+          "status": "ACCEPTED",
+          "exec": "SUCCESS",
+          "returned": "{\"outcome\": \"LINKED\", \"reason\": \"the site presents the token as its own\", \"change\": \"NOT_LINKED -> LINKED\", \"status\": \"LINKED\"}"
+        }
+      ]
     }
   ],
   "reconciliations": [
@@ -89,6 +162,38 @@
       "owed": "0",
       "withdrawn": "0",
       "balance": "0",
+      "ok": true
+    },
+    {
+      "label": "after a dismissed challenge",
+      "held": "200000000000000000",
+      "owed": "1000000000000000000",
+      "withdrawn": "0",
+      "balance": "1200000000000000000",
+      "ok": true
+    },
+    {
+      "label": "while challenged",
+      "held": "240000000000000000",
+      "owed": "960000000000000000",
+      "withdrawn": "0",
+      "balance": "1200000000000000000",
+      "ok": true
+    },
+    {
+      "label": "after a settled challenge",
+      "held": "0",
+      "owed": "1200000000000000000",
+      "withdrawn": "0",
+      "balance": "1200000000000000000",
+      "ok": true
+    },
+    {
+      "label": "after the re-check",
+      "held": "0",
+      "owed": "1200000000000000000",
+      "withdrawn": "0",
+      "balance": "1200000000000000000",
       "ok": true
     }
   ]

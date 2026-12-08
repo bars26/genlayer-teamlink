@@ -91,7 +91,7 @@ if (phase === "real") {
 } else if (phase === "lumen-break") {
   // The demo site took the address off lumen.html before this runs.
   const T = lumenToken.toLowerCase();
-  await step("lumen: the page stops naming the token, a challenge holds the stake", async () => {
+  await step(process.env.BREAK_NAME || "lumen: the page stops naming the token, a challenge holds the stake", async () => {
     await write(rival, "rival", "challenge", [T]);
     const l = await link(T);
     return `${l.status}; second reading from ${l.challenge_until} UTC; stake ${l.stake}; bond ${l.bond}`;

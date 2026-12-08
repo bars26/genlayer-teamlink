@@ -44,6 +44,11 @@ Ammora launches on GIWA Sepolia. Every call is in [docs/REPRODUCTION.md](docs/RE
 | A check pointed at a page outside the website the launch names | Refused |
 | A check with the wrong launch block | Refused: no launch at that block |
 | LUMEN, launched for this demo through Clearpad, page names it as the official contract | **Same team**, X linked from the site |
+| The team bonds 0.2 GEN on LUMEN from its wallet | Bond held |
+| A rival challenges while the page still names the token | Dismissed: the 0.04 GEN stake goes to the team, the link stays |
+| The page is cut down to a short "We are moving" page (71 characters, no address) and challenged again | Not linked: the stake and bond are held for a second reading, `unbond` is closed |
+| Second reading two hours later | **Upheld**: the challenger takes the stake and the 0.2 GEN bond, status Not linked |
+| The full page is put back and checked again | Same team again, with no bond |
 
 The contract's balance matched its books (bonds + open stakes + credit owed + withdrawn = paid in) at every check.
 
